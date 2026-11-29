@@ -1,12 +1,12 @@
-# Gilbak Office — a Herdr mod & Top Strip Dashboard
+# Gilbak Office — a Herdr Layout & Top Strip Dashboard
 
-Your coding agents as small animals by a pond, in [Herdr](https://herdr.dev). Working agents swim, agents that need you stand on the shore and call, idle ones stand still and fall asleep after a while. Click one to jump to its agent.
+A [Herdr](https://herdr.dev) layout (`layouts/mission.json`) centered on **Gilbak Office**, where your coding agents live as small animals by a pond. Working agents swim, agents that need you stand on the shore and call, idle ones stand still and fall asleep after a while. Click one to jump to its agent.
 
-Now includes an optional **Top Strip Dashboard** (`layouts/mission.json` + companion mods) with a left-side toggle/reorder rail (`strip-rail`), header drag-and-drop reordering across strip panels, proportional `weight` resizing, `ko`/`en` language sync, and one-click **Control Tower** (`top ↔ right`) docking.
+Beside the pond, the **Top Strip Dashboard** includes a left-side toggle/reorder rail (`strip-rail`), header drag-and-drop reordering across strip panels, proportional `weight` resizing, `ko`/`en` language sync, and one-click **Control Tower** (`top ↔ right`) docking.
 
-코딩 에이전트를 길밖의 마을(Gilbak Village) 동물 캐릭터로 보여주는 Herdr mod입니다. 일하는 에이전트는 연못에서 헤엄치고, 승인 대기·완료는 물가에서 ❗ / ✓, 유휴는 가만히 서 있다가 5분 뒤 눕습니다. 클릭하면 그 에이전트로 이동합니다.
+코딩 에이전트를 길밖의 마을(Gilbak Village) 동물 캐릭터로 보여주는 Herdr 레이아웃입니다. 일하는 에이전트는 연못에서 헤엄치고, 승인 대기·완료는 물가에서 ❗ / ✓, 유휴는 가만히 서 있다가 5분 뒤 눕습니다. 클릭하면 그 에이전트로 이동합니다.
 
-이번 업데이트로 **상단 대시보드 스트립(`layouts/mission.json`)**과 **상단 창 컨트롤 레일(`strip-rail`)**이 추가되어, 각 상단 창을 체크박스로 켜고 끄거나 헤더 그립(`⋮⋮`)으로 직접 끌어서 순서를 바꾸고, [Control Tower](https://github.com/stardino2lab/herdr-control-tower)를 우측 풀 높이 ↔ 상단 스트립으로 원클릭 전환할 수 있습니다.
+**상단 대시보드 스트립(`layouts/mission.json`)**과 **상단 창 컨트롤 레일(`strip-rail`)**을 포함하여, 각 상단 창을 체크박스로 켜고 끄거나 헤더 그립(`⋮⋮`)으로 직접 끌어서 순서를 바꾸고, [Control Tower](https://github.com/stardino2lab/herdr-control-tower)를 우측 풀 높이 ↔ 상단 스트립으로 원클릭 전환할 수 있습니다.
 
 ![Gilbak Office](preview.png)
 
@@ -34,14 +34,14 @@ Now includes an optional **Top Strip Dashboard** (`layouts/mission.json` + compa
 
 ## Install
 
-### Option 1: Gilbak Office mod only
-1. Copy `mods/herdr-office/` into `~/.config/herdr-app/mods/`. Herdr docks it at the bottom of the window.
-2. To put it somewhere else, move its block in a layout of your own (`~/.config/herdr-app/layouts/<name>.json`). It adapts to the block's size: a wide block has the pond on the left, a tall one on top.
-
-### Option 2: Full Top Strip Dashboard + Control Tower (`mission.json`)
+### Option 1: Full Layout (`mission.json` + Top Strip Dashboard + Control Tower)
 1. Copy `mods/herdr-office/`, `mods/strip-rail/`, `mods/git-board/`, `mods/sys-ports/`, `mods/ai-usage/`, and `mods/control-tower/` into `~/.config/herdr-app/mods/`.
 2. Copy `layouts/mission.json` into `~/.config/herdr-app/layouts/`.
 3. Switch layout via `ctrl-shift-l` or `herdr-app do layout.switch '{"name":"mission"}'`.
+
+### Option 2: Gilbak Office mod only
+1. Copy `mods/herdr-office/` into `~/.config/herdr-app/mods/`. Herdr docks it at the bottom of the window.
+2. To put it somewhere else, move its block in a layout of your own (`~/.config/herdr-app/layouts/<name>.json`). It adapts to the block's size: a wide block has the pond on the left, a tall one on top.
 
 Or point your agent at this repo: `RECIPE.md` is the full brief.
 

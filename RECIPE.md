@@ -1,6 +1,6 @@
 # Gilbak Office
 
-A strip of grass with a pond, where every coding agent is a small 3D animal from the game Gilbak Village (길밖의 마을): a rabbit, a dog, a fox or a cat. Working agents swim in the pond. Agents that need you stand on the shore with a `!` or a `✓` over their head. Idle ones stand still at their own place and lie down to sleep after five minutes. Click one to go to its agent.
+A Herdr layout with a top-strip dashboard (`layouts/mission.json`) centered on Gilbak Office — a strip of grass with a pond where every coding agent is a small 3D animal from Gilbak Village (길밖의 마을): a rabbit, a dog, a fox or a cat. Working agents swim in the pond, agents that need you stand on the shore with `!` or `✓`, and idle ones nap after five minutes. Beside the pond sit a collapsible panel toggle/reorder rail (`strip-rail`), AI quota gauges (`ai-usage`), live Git status (`git-board`), system/port monitor (`sys-ports`), and a dockable right-or-top `control-tower`.
 
 ![Gilbak Office](preview.png)
 
@@ -31,7 +31,8 @@ A panel that fills whatever block it is given (first docked at the bottom, 240px
 
 ## Built from
 
-- A mod only: `mods/herdr-office/`. `mod.json`: `{ "place": "bottom", "size": 240, "title": "Office" }`. No layout, no keys.
+- Layout: `layouts/mission.json` (root column with `top-strip` row on top and the standard workspace row below, plus `control-tower` docked on the right of `work-body` by default).
+- Mods: `mods/herdr-office/` (also works standalone with `mod.json`: `{ "place": "bottom", "size": 240, "title": "Office" }`), `mods/strip-rail/`, `mods/ai-usage/`, `mods/git-board/`, `mods/sys-ports/`, and `mods/control-tower/`. No custom `keys.json` required.
 - `main.js`: the `View`. One `cx.timer.every(500)` that calls `cx.notify()` only when an animal starts or ends a leg, changes mood, or an agent comes or goes. Each animal is an absolutely placed `div` with `.transition("left", { duration, easing: "linear" })` and the same for `"top"`, so the motion itself is native. The clip is an `image(...)` of an animated WebP, which plays by itself. The pulse is `.loop("opacity", ...)`, the snore `.frames([...], 700)`.
 - `office.js`: pure, no Herdr imports. `speciesOf(agent)`, `moodOf(status, since, now)`, `plan(width, height, count)` (scale, pond, shore, one place per agent, the rectangle swimmers stay in), `step(walker, mood, home, layout, now, rand)` (plans one straight leg at a time; a leg is a swim when both its ends are in the water), `spawn(...)`, `clipOf(walker)`, `posOf(walker, now)`.
 - `herdr` functions: `agents`, `spaces` (for tab names and `changed_at`), `theme` (`blocked`, `done`), `run`. Commands: `pane.focus {pane}`, `agent.focus {terminal}`.
@@ -54,9 +55,9 @@ A panel that fills whatever block it is given (first docked at the bottom, 240px
 - Sub-agents are not shown: `agents()` lists them only when they have their own status, and nothing ties one to its parent here.
 - Tested on Windows with Herdr app 0.1.15. Not checked: agents on another machine, more than four agents on screen, hours of running.
 
-## Top Strip Dashboard & Control Rail (optional extension)
+## Top Strip Dashboard & Control Rail
 
-In addition to standalone `mods/herdr-office/`, this repo ships an optional top-strip dashboard setup (`layouts/mission.json`) with companion mods:
+The layout (`layouts/mission.json`) pairs `mods/herdr-office/` with five companion mods:
 
 - **`mods/strip-rail/`**: A collapsible vertical checkbox rail (`118px` wide, collapses to `34px`) docked at the left edge of `top-strip`.
   - Dynamically lists every `block` inside `top-strip` (plus `control-tower` when docked on the right) with checkboxes to `layout.show` / `layout.hide` each panel and a Show/Hide All button.
