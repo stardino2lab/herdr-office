@@ -54,10 +54,24 @@ A panel that fills whatever block it is given (first docked at the bottom, 240px
 - Sub-agents are not shown: `agents()` lists them only when they have their own status, and nothing ties one to its parent here.
 - Tested on Windows with Herdr app 0.1.15. Not checked: agents on another machine, more than four agents on screen, hours of running.
 
+## Top Strip Dashboard & Control Rail (optional extension)
+
+In addition to standalone `mods/herdr-office/`, this repo ships an optional top-strip dashboard setup (`layouts/mission.json`) with companion mods:
+
+- **`mods/strip-rail/`**: A collapsible vertical checkbox rail (`118px` wide, collapses to `34px`) docked at the left edge of `top-strip`.
+  - Dynamically lists every `block` inside `top-strip` (plus `control-tower` when docked on the right) with checkboxes to `layout.show` / `layout.hide` each panel and a Show/Hide All button.
+  - Supports vertical drag-and-drop via a 6-dot grip handle (`layout.set`) to reorder panels left-to-right.
+  - Includes a `↑` / `→` dock toggle for `control-tower` to switch it between the full-height right sidebar (`work-body`, `px: 320`) and the top strip (`top-strip`, `weight: 1.2`).
+- **Header drag-and-drop (`strip-drag.js`)**: Shared helper bundled in `herdr-office`, `git-board`, `sys-ports`, and `ai-usage`. Each panel renders a 6-dot grip handle (top-left pill on `herdr-office`, left of the title on headered panels). Dragging a grip onto another strip panel (or clicking grip then target panel) reorders `top-strip.children` via `shared("top-strip.drag")` and `layout.set`.
+- **Proportional resizing (`layouts/mission.json`)**: Only `strip-rail` uses a fixed `px` width; every panel beside it uses `size: { "weight": ... }` with `divider.hover: "accent"` so dragging any boundary adjusts only the two adjacent panels cleanly.
+- **`mods/control-tower/`**: Multi-machine agent tree with approve/deny, auto-approve safety filter, one-line prompt bar, header `↑` / `→` dock toggle (`work-body` ↔ `top-strip`), and header drag grip when docked in `top-strip`.
+- **Language sync (`ko` / `en`)**: `strip-rail` includes a `한` / `EN` toggle in its header that sets `shared("control-tower.lang")`. All strip panels and `control-tower` follow this shared setting and fall back to the system locale otherwise.
+
 ## Done when
 
-- `herdr-app check mods/herdr-office` passes and `npm test` reports 11 passing.
+- `herdr-app check mods/herdr-office`, `mods/strip-rail`, `mods/git-board`, `mods/sys-ports`, `mods/ai-usage`, and `mods/control-tower` all pass, and `npm test` passes.
 - With agents in several tabs, each has its own animal on the shore with its name under it, and no two stand in the same place.
+- In `layouts/mission.json`, every top-strip panel can be toggled on/off from `strip-rail`, reordered via either the rail grip or each panel's header grip, and resized cleanly between adjacent panels.
 - When an agent starts working, its animal walks to the pond and swims from spot to spot without leaving the water.
 - When it finishes, the animal swims to the edge, walks back to its place and shows `✓`; looking at the agent removes the mark.
 - An agent waiting on an approval stands on the shore under a pulsing `!`.

@@ -7,6 +7,9 @@
 import { View, div, image } from "gpui-kit";
 import { agents, spaces, theme, run } from "herdr";
 import { CHAR, speciesOf, moodOf, plan, clipOf, step, spawn } from "./office.js";
+import { gripHandle, withStripDrop, isInTopStrip, isKo } from "./strip-drag.js";
+
+const OFFICE_ID = "b054146ccf44350a67983e22006547abf";
 
 const ART = "mods/herdr-office/art";
 const TICK = 500;
@@ -24,7 +27,9 @@ function tabsById() {
 
 function tagOf(a, tabs) {
   const t = tabs[a.tab];
-  return t?.named ? t.name : a.space_name || a.tab_name || a.address;
+  const base = a.space_name || (t?.named ? t.name : a.tab_name) || a.address;
+  const sub = a.pane_name || (t?.named && t.name !== base ? t.name : null);
+  return sub && sub !== base ? `${base} · ${sub}` : base;
 }
 
 export default class Office extends View {
@@ -92,11 +97,28 @@ export default class Office extends View {
       .child(div().absolute().left(p.x + 5).top(p.y + 5).w(Math.max(0, p.w - 10)).h(Math.max(0, p.h - 10)).rounded(Math.min(p.h, p.w) * 0.4).bg(WATER))
       .child(div().absolute().left(p.x + p.w * 0.12).top(p.y + p.h * 0.2).w(p.w * 0.76).h(p.h * 0.6).rounded(Math.min(p.h, p.w) * 0.3).bg(DEEP).opacity(0.55));
 
+    const inStrip = isInTopStrip(OFFICE_ID);
+    const wrap = (el) => {
+      if (!inStrip) return el;
+      return withStripDrop(
+        el.child(
+          div()
+            .absolute()
+            .left(6)
+            .top(6)
+            .child(gripHandle(t, OFFICE_ID, { bg: "#00000058", hoverBg: "#00000090", dotColor: "#ffffffd0" }))
+        ),
+        t,
+        OFFICE_ID,
+        this
+      );
+    };
+
     if (list.length === 0) {
-      return root.child(
+      return wrap(root.child(
         div().absolute().left(layout.shore.x).top(layout.shore.y).w(layout.shore.w).h(layout.shore.h)
           .flex().items_center().justify_center().text_size(12).text_color("#ffffffc0")
-          .child(KOREAN ? "아직 에이전트가 없어요." : "No agents yet."));
+          .child(isKo() ? "아직 에이전트가 없어요." : "No agents yet.")));
     }
 
     const cw = CHAR.w * s;
@@ -125,7 +147,7 @@ export default class Office extends View {
         .id(`who-${a.address}`)
         .absolute()
         .w(cw)
-        .h(chh + 14)
+        .h(chh + 28)
         .left(x - CHAR.footX * s)
         .top(y - anchorY)
         .transition("left", { duration, easing: "linear" })
@@ -147,8 +169,8 @@ export default class Office extends View {
           div().absolute().left(0).w(cw).top(-6).flex().justify_center().text_size(11).child(bubble)))
         // name tag: under the feet on land, under the ripple in the water
         .child(
-          div().absolute().left(-24).w(cw + 48).top(anchorY + (m.wet ? 20 : 8) * s).flex().justify_center().child(
-            div().max_w(cw + 48).px(4).rounded(4).truncate()
+          div().absolute().left(-48).w(cw + 96).top(anchorY + (m.wet ? 16 : 8) * s).flex().justify_center().child(
+            div().max_w(cw + 96).px(4).rounded(4).truncate()
               .text_size(10)
               .text_color("#ffffff")
               .bg(hovered || a.focused ? "#000000a0" : "#00000048")
@@ -157,6 +179,6 @@ export default class Office extends View {
     });
 
     drawn.sort((a, b) => a.z - b.z); // back to front
-    return root.children(drawn.map((d) => d.el));
+    return wrap(root.children(drawn.map((d) => d.el)));
   }
 }

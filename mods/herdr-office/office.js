@@ -71,10 +71,10 @@ export function plan(width, height, count) {
     y: y0 + Math.floor(i / perRow) * ch + (ch - SLOT.h * scale) / 2 + CHAR.footY * scale,
   }));
 
-  // Where swimmers go: inside the pond's rounded edge.
-  const mx = Math.min(pond.w / 2, CHAR.w * scale * 0.5);
+  // Where swimmers go: inside the pond's rounded edge, leaving room for the name tag below and at the sides.
+  const mx = Math.min(pond.w / 2, Math.max(CHAR.w * scale * 0.5, 56));
   const top = Math.min(pond.h / 2, CHAR.waterY * scale);
-  const bottom = Math.min(pond.h / 2, 12 * scale);
+  const bottom = Math.min(pond.h / 2, 16 * scale + 18);
   const water = { x: pond.x + mx, y: pond.y + top, w: Math.max(0, pond.w - 2 * mx), h: Math.max(0, pond.h - top - bottom) };
   return { scale, wide, floor, pond, shore, homes, water };
 }
