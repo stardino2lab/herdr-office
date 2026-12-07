@@ -1,8 +1,8 @@
-# Gilbak Office
+# Pondside Office
 
-A Herdr layout with a top-strip dashboard (`layouts/mission.json`) centered on Gilbak Office — a strip of grass with a pond where every coding agent is a small 3D animal from Gilbak Village (길밖의 마을): a rabbit, a dog, a fox or a cat. Working agents swim in the pond, agents that need you stand on the shore with `!` or `✓`, and idle ones nap after five minutes. Beside the pond sit a collapsible panel toggle/reorder rail (`strip-rail`), AI quota gauges (`ai-usage`), live Git status (`git-board`), system/port monitor (`sys-ports`), and a dockable right-or-top `control-tower`.
+A Herdr layout with a top-strip dashboard (`layouts/mission.json`) centered on Pondside Office — a strip of grass with a pond where every coding agent is a small 3D animal from Gilbak Village (길밖의 마을): a rabbit, a dog, a fox or a cat. Working agents swim in the pond, agents that need you stand on the shore with `!` or `✓`, and idle ones nap after five minutes. Beside the pond sit a collapsible panel toggle/reorder rail (`strip-rail`), AI quota gauges (`ai-usage`), live Git status (`git-board`), system/port monitor (`sys-ports`), and a dockable right-or-top `control-tower`.
 
-![Gilbak Office](preview.png)
+![Pondside Office](preview.png)
 
 ## What you see
 

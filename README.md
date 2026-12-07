@@ -1,6 +1,6 @@
-# Gilbak Office — a Herdr Layout & Top Strip Dashboard
+# Pondside Office — a Herdr Layout & Top Strip Dashboard
 
-A [Herdr](https://herdr.dev) layout (`layouts/mission.json`) centered on **Gilbak Office**, where your coding agents live as small animals by a pond. Working agents swim, agents that need you stand on the shore and call, idle ones stand still and fall asleep after a while. Click one to jump to its agent.
+A [Herdr](https://herdr.dev) layout (`layouts/mission.json`) centered on **Pondside Office**, where your coding agents live as small animals by a pond. Working agents swim, agents that need you stand on the shore and call, idle ones stand still and fall asleep after a while. Click one to jump to its agent.
 
 Beside the pond, the **Top Strip Dashboard** includes a left-side toggle/reorder rail (`strip-rail`), header drag-and-drop reordering across strip panels, proportional `weight` resizing, `ko`/`en` language sync, and one-click **Control Tower** (`top ↔ right`) docking.
 
@@ -8,7 +8,7 @@ Beside the pond, the **Top Strip Dashboard** includes a left-side toggle/reorder
 
 **상단 대시보드 스트립(`layouts/mission.json`)**과 **상단 창 컨트롤 레일(`strip-rail`)**을 포함하여, 각 상단 창을 체크박스로 켜고 끄거나 헤더 그립(`⋮⋮`)으로 직접 끌어서 순서를 바꾸고, [Control Tower](https://github.com/stardino2lab/herdr-control-tower)를 우측 풀 높이 ↔ 상단 스트립으로 원클릭 전환할 수 있습니다.
 
-![Gilbak Office](preview.png)
+![Pondside Office](preview.png)
 
 | Agent | Animal |
 |---|---|
@@ -22,7 +22,7 @@ Beside the pond, the **Top Strip Dashboard** includes a left-side toggle/reorder
 
 | Path | Description |
 |---|---|
-| `mods/herdr-office/` | Gilbak Office pond view (with top-left drag grip when placed in `top-strip`, wider name tags `space · pane`) |
+| `mods/herdr-office/` | Pondside Office pond view (with top-left drag grip when placed in `top-strip`, top-right low-power Lite mode toggle, wider name tags `space · pane`) |
 | `mods/strip-rail/` | Collapsible left-side checkbox rail inside `top-strip` — toggle each panel on/off, drag to reorder, show/hide all, and switch Control Tower `top ↔ right` |
 | `mods/git-board/` | Live Git branch & dirty status board for open spaces (with header drag grip & `ko`/`en` sync) |
 | `mods/sys-ports/` | Local/remote CPU & RAM + active dev ports with Open/Kill actions (with header drag grip & `ko`/`en` sync) |
@@ -39,7 +39,7 @@ Beside the pond, the **Top Strip Dashboard** includes a left-side toggle/reorder
 2. Copy `layouts/mission.json` into `~/.config/herdr-app/layouts/`.
 3. Switch layout via `ctrl-shift-l` or `herdr-app do layout.switch '{"name":"mission"}'`.
 
-### Option 2: Gilbak Office mod only
+### Option 2: Pondside Office mod only
 1. Copy `mods/herdr-office/` into `~/.config/herdr-app/mods/`. Herdr docks it at the bottom of the window.
 2. To put it somewhere else, move its block in a layout of your own (`~/.config/herdr-app/layouts/<name>.json`). It adapts to the block's size: a wide block has the pond on the left, a tall one on top.
 
