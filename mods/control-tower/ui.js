@@ -12,11 +12,14 @@ function icon(program, size, color) {
 }
 
 /** The status as a word in its color, with a mark in front. */
-export function statusBadge(t, status) {
+export function statusBadge(t, status, lite = false) {
   const color = t[status] ?? t.dim;
   const word = div().text_color(color).child(tr(status ?? "unknown"));
   const base = h_flex().flex_none().gap(4).items_center().text_size(11);
-  if (status === "working") return base.child(div().w(10).text_color(color).frames(SPIN, 90)).child(word);
+  if (status === "working") {
+    const mark = lite ? div().size(7).rounded(4).bg(color) : div().w(10).text_color(color).frames(SPIN, 90);
+    return base.child(mark).child(word);
+  }
   if (status === "blocked") return base.px(6).h(18).rounded(5).bg(color + "26").font_semibold().child(word);
   if (status === "done") return base.child(div().size(7).rounded(4).bg(color)).child(word);
   return base.child(div().size(7).rounded(4).border(1.5).border_color(color)).child(word);
@@ -225,7 +228,7 @@ export function agentRow(t, a, where, h) {
     .when(Boolean(pic), (el) => el.child(pic))
     .child(div().flex_none().max_w(96).truncate().text_color(t.foreground).child(a.program?.name ?? a.app ?? a.address))
     .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(where))
-    .child(statusBadge(t, a.status))
+    .child(statusBadge(t, a.status, h.lite))
     .when(a.status === "blocked", (el) => el.children(answers(t, a.address, h)))
     .child(button(t, `mc-j-${a.address}`, "↗", tr("jump"), t.muted, h.onJump));
 }
@@ -254,7 +257,7 @@ export function subRow(t, s, h) {
     .child(div().flex_none().whitespace_nowrap().text_color(t.input).child(guide))
     .when(Boolean(pic), (el) => el.child(pic))
     .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(k.name || k.template || k.program?.name || k.address))
-    .child(statusBadge(t, s.status))
+    .child(statusBadge(t, s.status, h.lite))
     .when(s.asks, (el) => el.children(answers(t, k.address, h)))
     .child(button(t, `mc-p-${k.address}`, "↗", tr("peek"), t.muted, h.onJump));
 }

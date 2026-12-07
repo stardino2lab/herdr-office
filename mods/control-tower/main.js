@@ -3,7 +3,7 @@
 
 import { View } from "gpui-kit";
 import { v_flex, InputState } from "gpui-base";
-import { agents, terminals, machines, spaces, run, hc, notify, theme, layout } from "herdr";
+import { agents, terminals, machines, spaces, run, hc, notify, theme, layout, shared } from "herdr";
 import { buildGroups, totals } from "./tree.js";
 import { approveArgs, denyArgs, sendArgs, readArgs, cleanPrompt, canSend, outcome, pickTarget } from "./control.js";
 import { attempt, RateLimit, Tracker } from "./auto.js";
@@ -255,6 +255,7 @@ export default class ControlTower extends View {
 
   render(cx) {
     const t = theme();
+    const lite = Boolean(shared("herdr-office.lite"));
     const groups = buildGroups(agents(), terminals(), machines());
     const sum = totals(groups);
     const named = new Set(spaces().flatMap((s) => s.tabs).filter((tab) => tab.named).map((tab) => tab.id));
@@ -295,6 +296,7 @@ export default class ControlTower extends View {
         ...g.agents.flatMap(({ a, subs }) => [
           agentRow(t, a, this.where(a, named), {
             dim,
+            lite,
             target: a.address === targeted,
             busy: this.busy.has(a.address),
             onPick: (e, cx) => {
@@ -307,6 +309,7 @@ export default class ControlTower extends View {
           }),
           ...subs.map((s) => subRow(t, s, {
             dim,
+            lite,
             target: s.t.address === targeted,
             busy: this.busy.has(s.t.address),
             // Picking a sub-agent only chooses it; ↗ opens it.

@@ -7,7 +7,7 @@ import { spaces, panes, exec, run, theme, checking } from "herdr";
 import { parseStatusV2 } from "./git.js";
 import { gripHandle, withStripDrop, isInTopStrip, isKo } from "./strip-drag.js";
 
-const POLL_MS = 15_000;
+const POLL_MS = 45_000;
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 // Where a space actually is right now: its first terminal's live cwd, else its initial folder.
@@ -95,6 +95,7 @@ export default class GitBoard extends View {
   init(_props, cx) {
     this.statusByKey = {}; // `${machine ?? ""}:${folder}` -> parsed status
     this.busy = false;
+    this.manualBusy = false;
     this.onlyDirty = false;
     this.lastKey = "";
 
@@ -104,7 +105,7 @@ export default class GitBoard extends View {
     cx.timer.every(POLL_MS, (cx) => this.refresh(cx));
   }
 
-  refresh(cx) {
+  refresh(cx, { manual = false } = {}) {
     if (this.busy) return;
     const list = spaces();
     const ps = panes();
@@ -121,31 +122,32 @@ export default class GitBoard extends View {
     if (targets.length === 0) return;
 
     this.busy = true;
-    cx.notify();
+    this.manualBusy = manual;
+    if (manual) cx.notify();
     cx.spawn(async (cx) => {
       try {
-        await Promise.all(
-          targets.map(async (tgt) => {
-            try {
-              const res = await exec(
-                "git",
-                ["-C", tgt.folder, "status", "--porcelain=v2", "--branch"],
-                { on: tgt.machine, timeout: 6000 },
-              );
-              if (res.code === 0) {
-                this.statusByKey[tgt.key] = parseStatusV2(res.stdout);
-              } else if (/not a git repository/i.test(res.stderr ?? "")) {
-                this.statusByKey[tgt.key] = { notGit: true, urgent: false };
-              } else {
-                this.statusByKey[tgt.key] = { error: true, urgent: false };
-              }
-            } catch {
+        // Run sequentially to avoid spawning many git.exe processes at once on low-end PCs.
+        for (const tgt of targets) {
+          try {
+            const res = await exec(
+              "git",
+              ["-C", tgt.folder, "status", "--porcelain=v2", "--branch"],
+              { on: tgt.machine, timeout: 6000 },
+            );
+            if (res.code === 0) {
+              this.statusByKey[tgt.key] = parseStatusV2(res.stdout);
+            } else if (/not a git repository/i.test(res.stderr ?? "")) {
+              this.statusByKey[tgt.key] = { notGit: true, urgent: false };
+            } else {
               this.statusByKey[tgt.key] = { error: true, urgent: false };
             }
-          }),
-        );
+          } catch {
+            this.statusByKey[tgt.key] = { error: true, urgent: false };
+          }
+        }
       } finally {
         this.busy = false;
+        this.manualBusy = false;
         cx.notify();
       }
     });
@@ -248,13 +250,13 @@ export default class GitBoard extends View {
               .justify_center()
               .rounded(4)
               .text_size(11.5)
-              .text_color(this.busy ? t.accent : t.muted)
+              .text_color(this.manualBusy ? t.accent : t.muted)
               .cursor_pointer()
               .hover((s) => s.bg(t.hover).text_color(t.foreground))
               .tooltip(ko ? "Git 상태 새로고침" : "Refresh Git status")
-              .on_click((_e, cx) => this.refresh(cx))
-              .when(this.busy, (el) => el.frames(SPIN, 100))
-              .when(!this.busy, (el) => el.child("↻")),
+              .on_click((_e, cx) => this.refresh(cx, { manual: true }))
+              .when(this.manualBusy, (el) => el.frames(SPIN, 100))
+              .when(!this.manualBusy, (el) => el.child("↻")),
           ),
       )
       .child(body);

@@ -4,16 +4,16 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { exec, readTextFile, home, theme, checking } from "herdr";
+import { exec, readTextFile, home, theme, checking, shared } from "herdr";
 import { parseClaude, parseCodex, parseAgy, formatReset, formatClock } from "./usage.js";
 import { gripHandle, withStripDrop, isInTopStrip, isKo } from "./strip-drag.js";
 
-const LOCAL_MS = 30_000;
+const LOCAL_MS = 60_000;
 const AGY_MS = 5 * 60_000;
 const BAR_W = 42;
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
-// Fast node one-liner to grab the latest rate_limits JSON from ~/.codex/sessions.
+// Fast node one-liner to grab the latest rate_limits JSON from ~/.codex/sessions (reads tail chunk only).
 const CODEX_SCRIPT = [
   "const fs=require('fs'),p=require('path'),os=require('os');",
   "const root=p.join(os.homedir(),'.codex','sessions');",
@@ -21,12 +21,13 @@ const CODEX_SCRIPT = [
   "function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())walk(f);else if(e.name.endsWith('.jsonl'))files.push({f,m:fs.statSync(f).mtimeMs});}}",
   "try{walk(root);}catch{}",
   "files.sort((a,b)=>b.m-a.m);",
+  "const CHUNK=65536;",
   "for(const x of files.slice(0,5)){",
-  "  const lines=fs.readFileSync(x.f,'utf8').split(/\\r?\\n/);",
+  "  let fd;try{fd=fs.openSync(x.f,'r');const sz=fs.fstatSync(fd).size;const len=Math.min(sz,CHUNK);const buf=Buffer.alloc(len);fs.readSync(fd,buf,0,len,sz-len);const lines=buf.toString('utf8').split(/\\r?\\n/);",
   "  for(let i=lines.length-1;i>=0;i--){",
   "    if(!lines[i].includes('rate_limits'))continue;",
   "    try{const o=JSON.parse(lines[i]);const rl=o?.payload?.rate_limits||o?.rate_limits;if(rl&&(rl.primary||rl.secondary)){process.stdout.write(JSON.stringify(rl));process.exit(0);}}catch{}",
-  "  }",
+  "  }}catch{}finally{if(fd!==undefined)try{fs.closeSync(fd);}catch{}}",
   "}",
 ].join("");
 
@@ -77,7 +78,7 @@ function gauge(t, label, win, showUsed, now) {
     .child(div().w(40).truncate().text_size(9.5).text_color(t.dim).child(resetLeft ?? ""));
 }
 
-function row(t, id, name, data, showUsed, now, loading = false) {
+function row(t, id, name, data, showUsed, now, loading = false, lite = false) {
   return h_flex()
     .id(`usage-${id}`)
     .h(25)
@@ -87,7 +88,7 @@ function row(t, id, name, data, showUsed, now, loading = false) {
     .child(div().w(78).flex_none().truncate().text_size(11.5).font_medium().text_color(t.foreground).child(name))
     .when(loading && !data, (el) =>
       el.child(h_flex().gap(5).items_center().text_size(10.5).text_color(t.dim)
-        .child(div().w(10).frames(SPIN, 100))
+        .child(lite ? div().w(10).child("…") : div().w(10).frames(SPIN, 100))
         .child("조회 중…")),
     )
     .when(!loading || Boolean(data), (el) =>
@@ -173,6 +174,7 @@ export default class AiUsage extends View {
     const t = theme();
     const now = Date.now();
     const busy = this.busyLocal || this.busyAgy;
+    const lite = Boolean(shared("herdr-office.lite"));
 
     const ko = isKo();
     const inStrip = isInTopStrip("ai-usage");
@@ -233,7 +235,8 @@ export default class AiUsage extends View {
               .hover((s) => s.bg(t.hover).text_color(t.foreground))
               .tooltip(ko ? "지금 새로고침" : "Refresh now")
               .on_click((_e, cx) => this.refreshAll(cx))
-              .when(busy, (el) => el.frames(SPIN, 100))
+              .when(busy && !lite, (el) => el.frames(SPIN, 100))
+              .when(busy && lite, (el) => el.child("…"))
               .when(!busy, (el) => el.child("↻")),
           ),
       )
@@ -245,8 +248,8 @@ export default class AiUsage extends View {
           .justify_center()
           .child(row(t, "claude", "Claude", this.claude, this.showUsed, now))
           .child(row(t, "codex", "Codex", this.codex, this.showUsed, now))
-          .child(row(t, "agy-gem", "AGY · Gemini", this.agyGemini, this.showUsed, now, this.busyAgy))
-          .child(row(t, "agy-cg", "AGY · Cl/GPT", this.agyClaudeGpt, this.showUsed, now, this.busyAgy)),
+          .child(row(t, "agy-gem", "AGY · Gemini", this.agyGemini, this.showUsed, now, this.busyAgy, lite))
+          .child(row(t, "agy-cg", "AGY · Cl/GPT", this.agyClaudeGpt, this.showUsed, now, this.busyAgy, lite)),
       );
     return inStrip ? withStripDrop(root, t, "ai-usage", this) : root;
   }

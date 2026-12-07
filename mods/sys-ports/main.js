@@ -3,11 +3,12 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { exec, machines, appHome, theme, checking } from "herdr";
+import { exec, machines, appHome, theme, checking, shared } from "herdr";
 import { filterDevPorts, parseLinuxProbe } from "./parse.js";
 import { gripHandle, withStripDrop, isInTopStrip, isKo } from "./strip-drag.js";
 
-const POLL_MS = 10_000;
+const POLL_MS = 30_000;
+const LITE_POLL_MS = 60_000;
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 // POSIX-sh / mawk-compatible Linux probe: CPU (0.2s /proc/stat delta), RAM (/proc/meminfo), listening TCP ports.
@@ -67,6 +68,8 @@ export default class SysPorts extends View {
     this.stats = {}; // "PC" or machine name -> { cpu, ram, online }
     this.ports = []; // [{ port, pid, name, project, cmd, machine }]
     this.busy = false;
+    this.manualBusy = false;
+    this.lastRun = 0;
     this.killing = new Set();
 
     if (checking()) return;
@@ -75,10 +78,14 @@ export default class SysPorts extends View {
     cx.timer.every(POLL_MS, (cx) => this.refresh(cx));
   }
 
-  refresh(cx) {
+  refresh(cx, { manual = false } = {}) {
     if (this.busy) return;
+    const now = Date.now();
+    if (!manual && shared("herdr-office.lite") && now - this.lastRun < LITE_POLL_MS - 1000) return;
+    this.lastRun = now;
     this.busy = true;
-    cx.notify();
+    this.manualBusy = manual;
+    if (manual) cx.notify();
 
     const remotes = machines()
       .filter((m) => m.name && m.layout === "ready")
@@ -126,6 +133,7 @@ export default class SysPorts extends View {
         this.ports = nextPorts;
       } finally {
         this.busy = false;
+        this.manualBusy = false;
         cx.notify();
       }
     });
@@ -266,13 +274,13 @@ export default class SysPorts extends View {
               .justify_center()
               .rounded(4)
               .text_size(11.5)
-              .text_color(this.busy ? t.accent : t.muted)
+              .text_color(this.manualBusy ? t.accent : t.muted)
               .cursor_pointer()
               .hover((s) => s.bg(t.hover).text_color(t.foreground))
               .tooltip(ko ? "시스템/포트 새로고침" : "Refresh system & ports")
-              .on_click((_e, cx) => this.refresh(cx))
-              .when(this.busy, (el) => el.frames(SPIN, 100))
-              .when(!this.busy, (el) => el.child("↻")),
+              .on_click((_e, cx) => this.refresh(cx, { manual: true }))
+              .when(this.manualBusy, (el) => el.frames(SPIN, 100))
+              .when(!this.manualBusy, (el) => el.child("↻")),
           ),
       )
       .child(
