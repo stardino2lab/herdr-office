@@ -5,15 +5,15 @@
 // Kept light on purpose: the art plays itself (animated WebP), walks and swims are native
 // transitions, and the one timer redraws only when somebody starts or stops doing something.
 import { View, div, image } from "gpui-kit";
-import { agents, spaces, theme, run } from "herdr";
+import { agents, spaces, theme, run, shared, setShared } from "herdr";
 import { CHAR, speciesOf, moodOf, plan, clipOf, step, spawn } from "./office.js";
 import { gripHandle, withStripDrop, isInTopStrip, isKo } from "./strip-drag.js";
 
 const OFFICE_ID = "b054146ccf44350a67983e22006547abf";
+const LITE_KEY = "herdr-office.lite";
 
 const ART = "mods/herdr-office/art";
 const TICK = 500;
-const KOREAN = (() => { try { return new Intl.DateTimeFormat().resolvedOptions().locale.startsWith("ko"); } catch { return false; } })();
 const GRASS = "#5f8f4e";
 const SAND = "#d9c58f";
 const WATER = "#4f9fd0";
@@ -41,13 +41,18 @@ export default class Office extends View {
     cx.timer.every(TICK, (cx) => { if (this.tick()) cx.notify(); });
   }
 
+  isLite() {
+    return Boolean(shared(LITE_KEY));
+  }
+
   // Moves everybody one step on; true when the picture changed.
-  tick() {
+  tick(list, tabs, layout, lite) {
     if (!this.width || !this.height) return false;
     const now = Date.now();
-    const list = agents();
-    const tabs = tabsById();
-    const layout = plan(this.width, this.height, list.length);
+    list = list ?? agents();
+    tabs = tabs ?? tabsById();
+    layout = layout ?? plan(this.width, this.height, list.length);
+    lite = lite ?? this.isLite();
     let changed = false;
     const live = new Set();
     list.forEach((a, i) => {
@@ -61,7 +66,7 @@ export default class Office extends View {
       if (!old) {
         this.walkers[a.address] = spawn(mood, home, layout, now, Math.random);
         changed = true;
-      } else if (step(old, mood, home, layout, now, Math.random)) changed = true;
+      } else if (step(old, mood, home, layout, now, Math.random, lite)) changed = true;
       const m = this.walkers[a.address];
       m.status = a.status;
       m.since = since;
@@ -74,8 +79,9 @@ export default class Office extends View {
     const t = theme();
     const list = agents();
     const tabs = tabsById();
-    this.tick(); // live data changed: place everyone before drawing
+    const lite = this.isLite();
     const layout = plan(this.width, this.height, list.length);
+    this.tick(list, tabs, layout, lite); // live data changed: place everyone before drawing
     const s = layout.scale;
     const p = layout.pond;
 
@@ -97,11 +103,33 @@ export default class Office extends View {
       .child(div().absolute().left(p.x + 5).top(p.y + 5).w(Math.max(0, p.w - 10)).h(Math.max(0, p.h - 10)).rounded(Math.min(p.h, p.w) * 0.4).bg(WATER))
       .child(div().absolute().left(p.x + p.w * 0.12).top(p.y + p.h * 0.2).w(p.w * 0.76).h(p.h * 0.6).rounded(Math.min(p.h, p.w) * 0.3).bg(DEEP).opacity(0.55));
 
+    const liteBtn = div()
+      .id("office-lite-toggle")
+      .absolute()
+      .right(6)
+      .top(6)
+      .px(6)
+      .h(18)
+      .rounded(4)
+      .flex()
+      .items_center()
+      .text_size(10)
+      .text_color(lite ? "#ffffff" : "#ffffffc8")
+      .bg(lite ? "#00000090" : "#00000048")
+      .hover((st) => st.bg("#000000a8"))
+      .cursor_pointer()
+      .tooltip(isKo()
+        ? (lite ? "저사양 모드 켜짐 (클릭하여 애니메이션 켜기)" : "저사양 모드 꺼짐 (클릭하여 애니메이션 끄기)")
+        : (lite ? "Lite mode on (click to enable animations)" : "Lite mode off (click to disable animations)"))
+      .on_click(() => setShared(LITE_KEY, !lite))
+      .child(isKo() ? (lite ? "절전 ON" : "절전") : (lite ? "Lite ON" : "Lite"));
+
     const inStrip = isInTopStrip(OFFICE_ID);
     const wrap = (el) => {
-      if (!inStrip) return el;
+      const withControls = el.child(liteBtn);
+      if (!inStrip) return withControls;
       return withStripDrop(
-        el.child(
+        withControls.child(
           div()
             .absolute()
             .left(6)
@@ -129,7 +157,7 @@ export default class Office extends View {
       if (!m) return;
       const x = m.moving ? m.tx : m.x;
       const y = m.moving ? m.ty : m.y;
-      const clip = clipOf(m);
+      const clip = clipOf(m, lite);
       const hovered = this.hover === a.address;
       const tag = tagOf(a, tabs);
       // The point (x, y) is the feet on land, the middle of the body in the pond.
@@ -137,9 +165,12 @@ export default class Office extends View {
 
       const bubble =
         m.mood === "blocked" ? div().px(5).rounded(7).bg(t.blocked).text_color("#ffffff").font_bold().child("!")
-            .loop("opacity", { from: 0.6, to: 1, period: 900 })
+            .when(!lite, (el) => el.loop("opacity", { from: 0.6, to: 1, period: 900 }))
         : m.mood === "done" ? div().px(5).rounded(7).bg(t.done).text_color("#ffffff").font_bold().child("✓")
-        : m.mood === "sleep" && !m.moving && !m.wet ? div().text_color("#ffffff").font_bold().frames(["z", "zZ", "zZz", "zZ"], 700)
+        : m.mood === "sleep" && !m.moving && !m.wet
+            ? (lite
+                ? div().text_color("#ffffff").font_bold().child("zZz")
+                : div().text_color("#ffffff").font_bold().frames(["z", "zZ", "zZz", "zZ"], 700))
         : null;
 
       const duration = Math.max(1, m.moving ? m.dur : 150);
@@ -150,8 +181,9 @@ export default class Office extends View {
         .h(chh + 28)
         .left(x - CHAR.footX * s)
         .top(y - anchorY)
-        .transition("left", { duration, easing: "linear" })
-        .transition("top", { duration, easing: "linear" })
+        .when(!lite, (el) => el
+          .transition("left", { duration, easing: "linear" })
+          .transition("top", { duration, easing: "linear" }))
         .cursor_pointer()
         .on_hover((h, cx) => {
           const next = h ? a.address : this.hover === a.address ? null : this.hover;
@@ -161,7 +193,8 @@ export default class Office extends View {
         // under it: a ripple in the water, a shadow on land
         .child(m.wet
           ? div().absolute().left(cw * 0.06).top(anchorY - 4 * s).w(cw * 0.88).h(22 * s).rounded_full().bg("#ffffff")
-              .loop("opacity", { from: 0.18, to: 0.42, period: 1100 })
+              .when(lite, (el) => el.opacity(0.28))
+              .when(!lite, (el) => el.loop("opacity", { from: 0.18, to: 0.42, period: 1100 }))
           : div().absolute().left(cw * 0.28).top(anchorY - 4 * s).w(cw * 0.44).h(7 * s).rounded_full().bg("#00000030")
               .when(clip === "sleep", (el) => el.opacity(0)))
         .child(image(`${ART}/${speciesOf(a)}/${clip}.webp`).absolute().left(0).top(0).w(cw).h(chh))

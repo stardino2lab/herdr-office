@@ -135,3 +135,29 @@ test("a pond too small to swim in: working agents just stay home", () => {
   const m = spawn("work", p.homes[0], p, NOW, half);
   assert.doesNotThrow(() => { for (let now = NOW; now < NOW + 5000; now += 500) step(m, "work", p.homes[0], p, now, half); });
 });
+
+test("lite mode uses static clips and snaps directly without ongoing movement", () => {
+  assert.equal(clipOf({ wet: true, moving: true, dir: "NW", mood: "work" }, true), "swim-still");
+  assert.equal(clipOf({ wet: false, moving: true, dir: "SE", mood: "stand" }, true), "idle-still");
+  assert.equal(clipOf({ wet: false, moving: false, dir: "SE", mood: "sleep" }, true), "sleep");
+
+  const p = plan(900, 240, 1);
+  const home = p.homes[0];
+  const m = spawn("stand", home, p, NOW, half);
+
+  // Switch to work in lite mode: snaps into water with moving=false, then stays still forever.
+  assert.equal(step(m, "work", home, p, NOW, half, true), true);
+  assert.equal(m.wet, true);
+  assert.equal(m.moving, false);
+  assert.ok(within(m, p.water));
+  for (let now = NOW + 500; now < NOW + 60_000; now += 500) {
+    assert.equal(step(m, "work", home, p, now, Math.random, true), false);
+  }
+
+  // Switch back to blocked in lite mode: snaps directly home, then stays still.
+  assert.equal(step(m, "blocked", home, p, NOW + 60_500, half, true), true);
+  assert.equal(m.wet, false);
+  assert.equal(m.moving, false);
+  assert.deepEqual([m.x, m.y], [home.x, home.y]);
+  assert.equal(step(m, "blocked", home, p, NOW + 61_000, half, true), false);
+});

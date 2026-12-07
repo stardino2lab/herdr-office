@@ -85,7 +85,9 @@ export function facing(dx, dy) {
 }
 
 // In the water it paddles even when it stays in place.
-export function clipOf(m) {
+// In lite mode, every state uses a single-frame static WebP (0 FPS).
+export function clipOf(m, lite = false) {
+  if (lite) return m.wet ? "swim-still" : m.mood === "sleep" ? "sleep" : "idle-still";
   if (m.wet) return `swim${m.dir}`;
   if (m.moving) return `walk${m.dir}`;
   return m.mood === "sleep" ? "sleep" : "idle";
@@ -120,10 +122,28 @@ function go(m, target, now, layout) {
 // Advances one agent's walker. Returns true when what is drawn must change.
 // Working: walk to the pond's edge, then swim from spot to spot. Anything else:
 // swim to the edge nearest home, walk home, stay there. `rand` is Math.random.
-export function step(m, mood, home, layout, now, rand) {
+// In lite mode, agents snap directly to their zone with no walking/swimming loop.
+export function step(m, mood, home, layout, now, rand, lite = false) {
   let changed = false;
   if (m.mood !== mood) { m.mood = mood; changed = true; }
   const water = layout.water;
+
+  if (lite) {
+    if (m.moving) { m.moving = false; changed = true; }
+    if (mood === "work" && water.w > 0 && water.h > 0) {
+      if (m.wet && within(m, water)) return changed;
+      m.x = m.tx = water.x + rand() * water.w;
+      m.y = m.ty = water.y + rand() * water.h;
+      m.wet = true;
+      return true;
+    }
+    if (!home) return changed;
+    if (!m.wet && near(m, home)) return changed;
+    m.x = m.tx = home.x;
+    m.y = m.ty = home.y;
+    m.wet = false;
+    return true;
+  }
 
   if (m.moving && now - m.start >= m.dur) {
     m.x = m.tx; m.y = m.ty; m.moving = false;

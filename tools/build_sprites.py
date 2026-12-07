@@ -61,7 +61,10 @@ def main():
         # Asleep: the front-facing idle frame lying down on the grass, head up and to the right.
         # One still frame.
         front, _ = frames_of(folder, meta, "idle", "S")
+        front[0].save(dest / "idle-still.webp", lossless=True, method=6)
         front[0].rotate(-63, resample=Image.BICUBIC).save(dest / "sleep.webp", lossless=True, method=6)
+        swim, _ = frames_of(folder, meta, "dive", "SE")
+        swim[0].save(dest / "swim-still.webp", lossless=True, method=6)
         scale = CELL / meta["frameSize"]
         info["foot"] = {"x": round(meta["footAnchor"]["x"] * scale, 2), "y": round(meta["footAnchor"]["y"] * scale, 2)}
     for name, src in PROPS.items():
