@@ -64,7 +64,7 @@ def main():
         front[0].save(dest / "idle-still.webp", lossless=True, method=6)
         front[0].rotate(-63, resample=Image.BICUBIC).save(dest / "sleep.webp", lossless=True, method=6)
         swim, _ = frames_of(folder, meta, "dive", "SE")
-        swim[0].save(dest / "swim-still.webp", lossless=True, method=6)
+        save_anim(swim, 4, dest / "swim-lite.webp")
         scale = CELL / meta["frameSize"]
         info["foot"] = {"x": round(meta["footAnchor"]["x"] * scale, 2), "y": round(meta["footAnchor"]["y"] * scale, 2)}
     for name, src in PROPS.items():

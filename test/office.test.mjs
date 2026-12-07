@@ -136,28 +136,41 @@ test("a pond too small to swim in: working agents just stay home", () => {
   assert.doesNotThrow(() => { for (let now = NOW; now < NOW + 5000; now += 500) step(m, "work", p.homes[0], p, now, half); });
 });
 
-test("lite mode uses static clips and snaps directly without ongoing movement", () => {
-  assert.equal(clipOf({ wet: true, moving: true, dir: "NW", mood: "work" }, true), "swim-still");
-  assert.equal(clipOf({ wet: false, moving: true, dir: "SE", mood: "stand" }, true), "idle-still");
+test("lite mode commutes on transition, paddles at 4 FPS in place, and stays static on land", () => {
+  assert.equal(clipOf({ wet: true, moving: false, dir: "NW", mood: "work" }, true), "swim-lite");
+  assert.equal(clipOf({ wet: false, moving: true, dir: "SE", mood: "work" }, true), "walkSE");
+  assert.equal(clipOf({ wet: false, moving: false, dir: "SE", mood: "stand" }, true), "idle-still");
   assert.equal(clipOf({ wet: false, moving: false, dir: "SE", mood: "sleep" }, true), "sleep");
 
   const p = plan(900, 240, 1);
   const home = p.homes[0];
   const m = spawn("stand", home, p, NOW, half);
 
-  // Switch to work in lite mode: snaps into water with moving=false, then stays still forever.
+  // Starting work in lite mode: walks to the pond edge, then paddles in place with no wandering.
   assert.equal(step(m, "work", home, p, NOW, half, true), true);
+  assert.equal(m.wet, false);
+  assert.equal(m.moving, true);
+  let now = NOW;
+  for (; now < NOW + 15_000; now += 250) {
+    step(m, "work", home, p, now, Math.random, true);
+    if (m.wet && !m.moving) break;
+  }
   assert.equal(m.wet, true);
   assert.equal(m.moving, false);
-  assert.ok(within(m, p.water));
-  for (let now = NOW + 500; now < NOW + 60_000; now += 500) {
-    assert.equal(step(m, "work", home, p, now, Math.random, true), false);
+  for (let t = now + 500; t < now + 60_000; t += 500) {
+    assert.equal(step(m, "work", home, p, t, Math.random, true), false);
   }
 
-  // Switch back to blocked in lite mode: snaps directly home, then stays still.
-  assert.equal(step(m, "blocked", home, p, NOW + 60_500, half, true), true);
+  // Stopping work in lite mode: walks back home, then stays still.
+  assert.equal(step(m, "blocked", home, p, now + 60_500, half, true), true);
+  assert.equal(m.moving, true);
+  let end = now + 60_500;
+  for (; end < now + 80_000; end += 250) {
+    step(m, "blocked", home, p, end, half, true);
+    if (!m.moving && !m.wet) break;
+  }
   assert.equal(m.wet, false);
   assert.equal(m.moving, false);
-  assert.deepEqual([m.x, m.y], [home.x, home.y]);
-  assert.equal(step(m, "blocked", home, p, NOW + 61_000, half, true), false);
+  assert.ok(Math.hypot(m.x - home.x, m.y - home.y) <= 2);
+  assert.equal(step(m, "blocked", home, p, end + 5000, half, true), false);
 });

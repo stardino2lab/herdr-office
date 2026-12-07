@@ -110,19 +110,27 @@ export default class Office extends View {
       .top(6)
       .px(6)
       .h(18)
+      .gap(4)
       .rounded(4)
       .flex()
       .items_center()
       .text_size(10)
-      .text_color(lite ? "#ffffff" : "#ffffffc8")
-      .bg(lite ? "#00000090" : "#00000048")
+      .text_color(lite ? "#ffffff" : "#ffffffa8")
+      .bg(lite ? "#00000090" : "#00000040")
       .hover((st) => st.bg("#000000a8"))
       .cursor_pointer()
       .tooltip(isKo()
-        ? (lite ? "저사양 모드 켜짐 (클릭하여 애니메이션 켜기)" : "저사양 모드 꺼짐 (클릭하여 애니메이션 끄기)")
-        : (lite ? "Lite mode on (click to enable animations)" : "Lite mode off (click to disable animations)"))
+        ? (lite ? "현재 절전 모드 켜짐 (클릭해서 끄기)" : "현재 절전 모드 꺼짐 (클릭해서 켜기)")
+        : (lite ? "Lite mode is ON (click to turn off)" : "Lite mode is OFF (click to turn on)"))
       .on_click(() => setShared(LITE_KEY, !lite))
-      .child(isKo() ? (lite ? "절전 ON" : "절전") : (lite ? "Lite ON" : "Lite"));
+      .child(
+        div()
+          .size(6)
+          .rounded(3)
+          .when(lite, (el) => el.bg(t.done))
+          .when(!lite, (el) => el.border(1).border_color("#ffffff80")),
+      )
+      .child(isKo() ? (lite ? "절전: ON" : "절전: OFF") : (lite ? "Lite: ON" : "Lite: OFF"));
 
     const inStrip = isInTopStrip(OFFICE_ID);
     const wrap = (el) => {
@@ -181,9 +189,8 @@ export default class Office extends View {
         .h(chh + 28)
         .left(x - CHAR.footX * s)
         .top(y - anchorY)
-        .when(!lite, (el) => el
-          .transition("left", { duration, easing: "linear" })
-          .transition("top", { duration, easing: "linear" }))
+        .transition("left", { duration, easing: "linear" })
+        .transition("top", { duration, easing: "linear" })
         .cursor_pointer()
         .on_hover((h, cx) => {
           const next = h ? a.address : this.hover === a.address ? null : this.hover;
