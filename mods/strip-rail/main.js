@@ -4,7 +4,7 @@
 // - Switch control-tower between right sidebar (full height) and top-strip
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { layout, run, theme, shared, setShared, nextCommand } from "herdr";
+import { layout, run, theme, shared, setShared, nextCommand, props } from "herdr";
 
 const RAIL_ID = "strip-rail";
 const STRIP_ID = "top-strip";
@@ -55,8 +55,68 @@ export default class StripRail extends View {
         const cmd = await nextCommand();
         if (cmd === "en" || cmd === "ko") setShared("control-tower.lang", cmd);
         else if (cmd === "toggle-lang") this.toggleLang();
+        else if (cmd === "toggle-strip") this.toggleTopStrip();
       }
     });
+  }
+
+  toggleTopStrip() {
+    const tree = layout();
+    if (!tree) return;
+    const next = cloneTree(tree);
+    const strip = findNode(next, STRIP_ID);
+    const body = findNode(next, WORK_BODY_ID);
+    if (!strip) return;
+
+    const collapsing = !strip.hidden;
+    if (collapsing) {
+      // If control-tower is currently visible inside top-strip, dock it to the right before collapsing.
+      const inStripIdx = (strip.children ?? []).findIndex((c) => c.id === TOWER_ID);
+      if (inStripIdx >= 0 && body?.children && !strip.children[inStripIdx].hidden) {
+        const [tower] = strip.children.splice(inStripIdx, 1);
+        tower.hidden = false;
+        tower.size = { px: 320 };
+        tower.min = 240;
+        tower.max = 560;
+        body.children.push(tower);
+      }
+      strip.hidden = true;
+    } else {
+      strip.hidden = false;
+    }
+
+    run("layout.set", { layout: next });
+  }
+
+  toggleTowerFromBar() {
+    const tree = layout();
+    if (!tree) return;
+    const next = cloneTree(tree);
+    const strip = findNode(next, STRIP_ID);
+    const body = findNode(next, WORK_BODY_ID);
+    const tower = findNode(next, TOWER_ID);
+    if (!tower) return;
+
+    const inStripIdx = (strip?.children ?? []).findIndex((c) => c.id === TOWER_ID);
+    const visible = !tower.hidden && !(inStripIdx >= 0 && strip?.hidden);
+
+    if (visible) {
+      tower.hidden = true;
+    } else {
+      // If top-strip is collapsed and tower is still inside it, move tower to right sidebar so it appears.
+      if (inStripIdx >= 0 && strip?.hidden && body?.children) {
+        const [moved] = strip.children.splice(inStripIdx, 1);
+        moved.hidden = false;
+        moved.size = { px: 320 };
+        moved.min = 240;
+        moved.max = 560;
+        body.children.push(moved);
+      } else {
+        tower.hidden = false;
+      }
+    }
+
+    run("layout.set", { layout: next });
   }
 
   // Returns ordered list of top-strip panel nodes (excluding strip-rail itself).
@@ -152,7 +212,77 @@ export default class StripRail extends View {
     cx.notify();
   }
 
+  renderBar() {
+    const t = theme();
+    const tree = layout();
+    const strip = findNode(tree, STRIP_ID);
+    const towerNode = findNode(tree, TOWER_ID);
+    const towerInStrip = Boolean(strip?.children?.some((c) => c.id === TOWER_ID));
+    const stripOn = Boolean(strip && !strip.hidden);
+    const towerOn = Boolean(towerNode && !towerNode.hidden && !(towerInStrip && strip?.hidden));
+    const ko = isKo();
+    const stop = (_e, cx) => cx.stop_propagation();
+
+    const btn = (id, on, tip, onClick, children) =>
+      h_flex()
+        .id(id)
+        .h(26)
+        .px(7)
+        .gap(4)
+        .flex_none()
+        .items_center()
+        .rounded(6)
+        .text_size(11.5)
+        .bg(on ? t.selected : t.chrome)
+        .text_color(on ? t.foreground : t.muted)
+        .cursor_pointer()
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .tooltip(tip)
+        .on_mouse_down("left", stop)
+        .on_click(onClick)
+        .children(children);
+
+    return h_flex()
+      .id("strip-bar-root")
+      .size_full()
+      .pl(8)
+      .pr(4)
+      .gap(4)
+      .items_center()
+      .bg(t.chrome)
+      .border_b(1)
+      .border_color(t.border)
+      .child(
+        btn(
+          "bar-toggle-strip",
+          stripOn,
+          stripOn
+            ? (ko ? "상단 접기 (관제탑 우측 유지)" : "Collapse top strip (keep Tower right)")
+            : (ko ? "상단 펼치기" : "Expand top strip"),
+          () => this.toggleTopStrip(),
+          [
+            div().text_size(9).text_color(stripOn ? t.accent : t.muted).child(stripOn ? "▲" : "▼"),
+            div().child(ko ? "상단" : "Top"),
+          ]
+        )
+      )
+      .when(Boolean(towerNode), (el) =>
+        el.child(
+          btn(
+            "bar-toggle-tower",
+            towerOn,
+            towerOn
+              ? (ko ? "관제탑 숨기기" : "Hide Control Tower")
+              : (ko ? "관제탑 보기" : "Show Control Tower"),
+            () => this.toggleTowerFromBar(),
+            [div().child(ko ? "관제탑" : "Tower")]
+          )
+        )
+      );
+  }
+
   render() {
+    if (props()?.bar) return this.renderBar();
     const t = theme();
     const tree = layout();
     const stripNodes = this.stripPanels(tree);

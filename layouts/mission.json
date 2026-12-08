@@ -156,7 +156,7 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "tabs"
+                "mod": "mission-tabs"
               },
               "size": {
                 "px": 42
